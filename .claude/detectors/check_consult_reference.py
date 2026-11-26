@@ -38,7 +38,8 @@ SERVICE_MARKERS = (
 # до конца сессии и блокировало любую правку подряд (31.07.2026)
 EXEMPT_NAMES = ("state.md", "state_archive.md", "backlog.md", "readme.md",
                 "claude.md", "base_rules.md", "agents.md", "memory.md")
-EXEMPT_DIRS = ("/docs/", "/memory/", "/tests/", "/scripts/")
+# /api/ — серверные роуты: скрин бага в чате не референс копи (26.11.2026)
+EXEMPT_DIRS = ("/docs/", "/memory/", "/tests/", "/scripts/", "/api/")
 EXEMPT_EXT = (".py", ".sh", ".yml", ".yaml", ".toml", ".cfg", ".ini",
               ".lock", ".log", ".sql", ".env")
 

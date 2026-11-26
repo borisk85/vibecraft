@@ -74,8 +74,14 @@ export async function POST(req: Request) {
 
   const event = JSON.parse(body) as {
     type?: string;
-    data?: { to?: string[] | string; subject?: string; email_id?: string };
+    data?: { from?: string; to?: string[] | string; subject?: string; email_id?: string };
   };
+
+  // Аккаунт Resend общий с другими проектами (VELA шлет с velabot.io), а вебхук
+  // получает события всех доменов аккаунта. Пропускаем только письма с vibecraft.kz.
+  if (!/@vibecraft\.kz>?\s*$/i.test(String(event.data?.from ?? ""))) {
+    return NextResponse.json({ ok: true, stage: "foreign-domain" });
+  }
 
   const title = WATCHED[event.type ?? ""];
   if (!title) return NextResponse.json({ ok: true, stage: "ignored" });
