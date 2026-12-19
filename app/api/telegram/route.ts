@@ -11,11 +11,11 @@ import { notifyFailure } from "@/lib/notify-failure";
 /*
   Ответ клиенту прямо из Telegram.
 
-  Boris делает reply на заявку и пишет ответ в свободной форме («созвон в
-  четверг, спроси про интеграцию с 1С»). Бот собирает из этого письмо на «вы»
-  и показывает черновик с кнопкой. Письмо уходит клиенту после нажатия кнопки.
-  Правки вносятся тем же reply на черновик — бот пересобирает текст с учетом
-  замечаний и снова показывает черновик.
+  Boris делает reply на заявку и пишет текст. Этот текст дословно становится
+  письмом: бот показывает черновик, клиенту он уходит после кнопки «Отправить».
+  Reply на черновик заменяет текст письма, тоже дословно.
+  Claude работает только по кнопке «Развернуть в письмо»: берет текст черновика
+  как тезисы, а если это был reply на прошлый черновик, то как замечания к нему.
 
   Механика взята из vela-marketing-bot (workflows/reply_writer.py): входящее
   сообщение плюс подсказка от Boris, на выходе готовый текст.
@@ -132,16 +132,14 @@ function sendMessage(
   });
 }
 
-function keyboard(final = false) {
-  if (final) {
-    return { inline_keyboard: [[{ text: "\u2705 Отправить", callback_data: "send" }]] };
-  }
+function keyboard() {
   return {
     inline_keyboard: [
       [
         { text: "\u2705 Отправить", callback_data: "send" },
         { text: "\u270F\uFE0F Редактировать", callback_data: "edit" },
       ],
+      [{ text: "\u2728 Развернуть в письмо", callback_data: "expand" }],
     ],
   };
 }
@@ -188,7 +186,7 @@ function draftMessage(draft: Draft): string {
     "",
     escapeHtml(draft.body),
     "",
-    "<i>Правки: reply на это сообщение с тем, что изменить.</i>",
+    "<i>Правки: reply с новым текстом, он заменит письмо дословно.</i>",
     "",
     `<blockquote expandable>Заявка: ${escapeHtml(draft.original)}</blockquote>`,
   ].join("\n");
@@ -290,23 +288,45 @@ export async function POST(req: Request) {
           await sendMessage(chatId, "Черновик потерян. Сделай reply на заявку заново.");
           return NextResponse.json({ ok: true, stage: "edit-lost" });
         }
+        // force_reply сам ставит ответ на это сообщение, а оно в формате
+        // черновика, поэтому адрес, тема и заявка не теряются.
         await sendMessage(
           chatId,
-          "\u270F\uFE0F Ниже текущий текст. Скопируй его, поправь и пришли одним сообщением: он заменит черновик.",
-        );
-        await sendMessage(
-          chatId,
-          `<pre>${escapeHtml(draftMessage({
-            to: parsed.to,
-            name: "",
-            handle: parsed.handle,
-            subject: parsed.subject,
+          draftMessage({
+            ...parsed,
+            name: extractName(parsed.original),
             title: parsed.subject,
-            body: parsed.body,
-            original: parsed.original,
-          }))}</pre>`,
+          }),
+          { force_reply: true, input_field_placeholder: "Новый текст письма" },
         );
         return NextResponse.json({ ok: true, stage: "edit" });
+      }
+
+      if (action === "expand") {
+        const parsed = parseDraftMessage(String(callback.message?.text ?? ""));
+        if (!parsed) {
+          await sendMessage(chatId, "Не разобрал черновик. Сделай reply на заявку заново.");
+          return NextResponse.json({ ok: true, stage: "expand-lost" });
+        }
+        const source = String(callback.message?.reply_to_message?.text ?? "");
+        const before = source.startsWith("Черновик письма")
+          ? parseDraftMessage(source)
+          : null;
+        const name = extractName(parsed.original);
+        step = "claude";
+        const built = await buildDraft(
+          parsed.original,
+          parsed.body,
+          before ? { ...before, name, title: before.subject } : undefined,
+        );
+        step = "telegram-send";
+        await sendMessage(
+          chatId,
+          draftMessage({ ...parsed, name, ...built }),
+          keyboard(),
+          callback.message.message_id,
+        );
+        return NextResponse.json({ ok: true, stage: "expanded" });
       }
 
       if (action === "hold") {
@@ -357,7 +377,9 @@ export async function POST(req: Request) {
 
     const hint = String(message.text).trim();
     const repliedTo = message.reply_to_message;
-    if (!repliedTo?.text) {
+    // Черновик, скопированный целиком и поправленный, несет адрес и тему в себе.
+    const pasted = hint.startsWith("Черновик письма") ? parseDraftMessage(hint) : null;
+    if (!pasted && !repliedTo?.text) {
       await sendMessage(
         chatId,
         "Сделай reply на сообщение с заявкой и напиши, что ответить клиенту.",
@@ -367,11 +389,13 @@ export async function POST(req: Request) {
 
     // Reply приходит либо на заявку, либо на черновик. У черновика в чате есть
     // своя ссылка на заявку, поэтому исходный текст всегда доступен без базы.
-    const isDraft = repliedTo.text.startsWith("Черновик письма");
-    const previousDraft = isDraft ? parseDraftMessage(repliedTo.text) : null;
+    const repliedText = String(repliedTo?.text ?? "").trim();
+    const previousDraft =
+      pasted ??
+      (repliedText.startsWith("Черновик письма") ? parseDraftMessage(repliedText) : null);
     const original = previousDraft
       ? previousDraft.original
-      : String(repliedTo.text).trim();
+      : repliedText;
 
     const to = previousDraft ? previousDraft.to : extractEmail(original);
     if (!to) {
@@ -382,41 +406,15 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, stage: "no-email" });
     }
 
-    if (!process.env.ANTHROPIC_API_KEY || !process.env.RESEND_API_KEY) {
-      await sendMessage(chatId, "Не задан ANTHROPIC_API_KEY или RESEND_API_KEY.");
-      return NextResponse.json({ ok: true, stage: "no-keys" });
-    }
-
-    step = "claude";
-    const ready = hint.includes("\n") || hint.length > 160;
-    const built = ready
-      ? {
-          subject: previousDraft ? previousDraft.subject : `Ответ на вашу заявку`,
-          title: previousDraft ? previousDraft.subject : `Ответ на вашу заявку`,
-          body: stripYo(hint),
-        }
-      : await buildDraft(
-      original,
-      hint,
-      previousDraft
-        ? {
-            to,
-            name: "",
-            handle: previousDraft.handle,
-            subject: previousDraft.subject,
-            title: previousDraft.subject,
-            body: previousDraft.body,
-            original,
-          }
-        : undefined,
-      );
-
+    const subject = previousDraft ? previousDraft.subject : "Ответ на вашу заявку";
     const draft: Draft = {
       to,
       name: extractName(original),
       handle: previousDraft ? previousDraft.handle : extractTelegramHandle(original),
       original,
-      ...built,
+      subject,
+      title: subject,
+      body: stripYo(pasted ? pasted.body : hint),
     };
 
     step = "telegram-send";
@@ -424,7 +422,7 @@ export async function POST(req: Request) {
       chatId,
       draftMessage(draft),
       keyboard(),
-      repliedTo.message_id,
+      repliedTo?.message_id,
     );
 
     return NextResponse.json({ ok: true, stage: "draft-sent" });
