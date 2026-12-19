@@ -14,8 +14,9 @@ import { notifyFailure } from "@/lib/notify-failure";
   Boris делает reply на заявку и пишет текст. Этот текст дословно становится
   письмом: бот показывает черновик, клиенту он уходит после кнопки «Отправить».
   Reply на черновик заменяет текст письма, тоже дословно.
-  Claude работает только по кнопке «Развернуть в письмо»: берет текст черновика
-  как тезисы, а если это был reply на прошлый черновик, то как замечания к нему.
+  Claude работает только по кнопкам. «Написать ответ» под заявкой: письмо по сути
+  заявки, без текста от Boris. «Развернуть в письмо» под черновиком: берет его
+  текст как тезисы, а если это был reply на прошлый черновик, то как замечания.
 
   Механика взята из vela-marketing-bot (workflows/reply_writer.py): входящее
   сообщение плюс подсказка от Boris, на выходе готовый текст.
@@ -177,7 +178,15 @@ function parseDraftMessage(text: string): { to: string; handle: string; subject:
   };
 }
 
+/** Блок «Что можно допродать» в заявке с калькулятора клиенту показывать нельзя. */
+function withoutUpsells(text: string): string {
+  return text.replace(/\u{1F4A1} Что можно допродать[\s\S]*?(?=\n\u2139|$)/u, "").trim();
+}
+
 function draftMessage(draft: Draft): string {
+  // Telegram не принимает сообщения длиннее 4096 символов: место сначала
+  // отдается письму, заявка в цитате обрезается под остаток.
+  const room = Math.max(0, 3700 - draft.body.length - draft.subject.length);
   return [
     `<b>Черновик письма${draft.name ? ` ${draft.name}` : ""}</b>`,
     `<b>Кому:</b> ${escapeHtml(draft.to)}`,
@@ -188,7 +197,7 @@ function draftMessage(draft: Draft): string {
     "",
     "<i>Правки: reply с новым текстом, он заменит письмо дословно.</i>",
     "",
-    `<blockquote expandable>Заявка: ${escapeHtml(draft.original)}</blockquote>`,
+    `<blockquote expandable>Заявка: ${escapeHtml(draft.original.slice(0, room))}</blockquote>`,
   ].join("\n");
 }
 
@@ -201,7 +210,9 @@ async function buildDraft(
 
   const hintBlock = previous
     ? `\n\n=== ПРОШЛЫЙ ВАРИАНТ ПИСЬМА (правь его) ===\nТема: ${previous.subject}\n\n${previous.body}\n\n=== ЗАМЕЧАНИЯ БОРИСА К ЭТОМУ ВАРИАНТУ ===\n${hint}`
-    : `\n\n=== ОТВЕТ БОРИСА (на его основе пишется письмо) ===\n${hint}`;
+    : hint
+      ? `\n\n=== ОТВЕТ БОРИСА (на его основе пишется письмо) ===\n${hint}`
+      : `\n\n=== ОТВЕТА БОРИСА НЕТ ===\nНапиши письмо по сути заявки. Покажи, что задача клиента понята, его же словами и по делу. Задай 1-3 конкретных вопроса, без которых эту задачу не оценить. Закончи просьбой ответить на них письмом. Цены, сроки, созвоны и то, что мы это уже делали, не обещай. Не обещай позвонить или написать в мессенджер, даже если клиент об этом просит: это решает Борис. Если задача в заявке не описана, не придумывай ее: коротко спроси, что нужно сделать, хватит 40-70 слов.`;
 
   const response = await anthropic.messages.create({
     model: MODEL,
@@ -274,6 +285,32 @@ export async function POST(req: Request) {
 
       if (String(chatId) !== String(ownerChatId)) {
         return NextResponse.json({ ok: true, stage: "foreign-chat" });
+      }
+
+      // Кнопка под заявкой остается на месте: ответ можно запросить еще раз.
+      if (action === "answer") {
+        const lead = withoutUpsells(String(callback.message?.text ?? ""));
+        const to = extractEmail(lead);
+        if (!to) {
+          await sendMessage(chatId, "В заявке нет email — письмом не ответить. Пиши клиенту в Telegram.");
+          return NextResponse.json({ ok: true, stage: "no-email" });
+        }
+        step = "claude";
+        const built = await buildDraft(lead, "");
+        step = "telegram-send";
+        await sendMessage(
+          chatId,
+          draftMessage({
+            to,
+            name: extractName(lead),
+            handle: extractTelegramHandle(lead),
+            original: lead,
+            ...built,
+          }),
+          keyboard(),
+          callback.message.message_id,
+        );
+        return NextResponse.json({ ok: true, stage: "answered" });
       }
 
       await telegram("editMessageReplyMarkup", {
@@ -395,7 +432,7 @@ export async function POST(req: Request) {
       (repliedText.startsWith("Черновик письма") ? parseDraftMessage(repliedText) : null);
     const original = previousDraft
       ? previousDraft.original
-      : repliedText;
+      : withoutUpsells(repliedText);
 
     const to = previousDraft ? previousDraft.to : extractEmail(original);
     if (!to) {

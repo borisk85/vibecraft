@@ -6,6 +6,7 @@ import { Resend } from "resend";
 import { waitUntil } from "@vercel/functions";
 import { CALCULATOR_SYSTEM_PROMPT } from "@/lib/calculator-system-prompt";
 import { generateCalculatorPdfBuffer } from "@/lib/calculator-pdf";
+import { leadKeyboard } from "@/lib/lead-keyboard";
 import { notifyFailure } from "@/lib/notify-failure";
 import { memoryRatelimit } from "@/lib/memory-ratelimit";
 import {
@@ -287,6 +288,7 @@ async function notifyTelegram(
         text,
         parse_mode: "HTML",
         disable_web_page_preview: true,
+        reply_markup: leadKeyboard(email),
       }),
     });
   } catch (e) {

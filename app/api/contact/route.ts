@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Redis } from "@upstash/redis";
 import { Resend } from "resend";
 import { renderEmail } from "@/lib/email-layout";
+import { leadKeyboard } from "@/lib/lead-keyboard";
 
 function escapeHtml(v: string) {
   return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -62,7 +63,12 @@ export async function POST(req: Request) {
       await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ chat_id: chatId, text: lines, parse_mode: "HTML" }),
+        body: JSON.stringify({
+          chat_id: chatId,
+          text: lines,
+          parse_mode: "HTML",
+          reply_markup: leadKeyboard(email),
+        }),
       });
     }
 

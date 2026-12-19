@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { leadKeyboard } from "@/lib/lead-keyboard";
 import { notifyFailure } from "@/lib/notify-failure";
 
 /*
@@ -77,6 +78,7 @@ export async function POST(req: Request) {
           text,
           parse_mode: "HTML",
           disable_web_page_preview: true,
+          reply_markup: leadKeyboard(`${contact}\n${message}`),
         }),
       },
     );
