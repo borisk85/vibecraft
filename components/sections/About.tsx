@@ -15,8 +15,7 @@ export function About() {
               src="/boris.jpg"
               alt="Борис Комаров, ИИ-фаундер Vibecraft"
               fill
-              priority
-              sizes="(max-width: 1024px) 100vw, 320px"
+              sizes="320px"
               className="object-cover"
             />
           </div>

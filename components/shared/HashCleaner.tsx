@@ -17,12 +17,34 @@ export function HashCleaner() {
     if ("scrollRestoration" in history) {
       history.scrollRestoration = "manual";
     }
-    if (!window.location.hash) {
+    const target = window.location.hash.slice(1);
+    if (!target) {
       window.scrollTo(0, 0);
     }
 
+    // Прямая ссылка на раздел: основной шрифт меняет высоту текста выше, и страница
+    // уезжала до 136px мимо. Доводим до раздела, если посетитель еще ничего не трогал.
+    const inputs = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
+    const release = () => {
+      inputs.forEach((e) => window.removeEventListener(e, cancel));
+    };
+    let touched = false;
+    function cancel() {
+      touched = true;
+      release();
+    }
+    if (target) {
+      inputs.forEach((e) =>
+        window.addEventListener(e, cancel, { passive: true }),
+      );
+      document.fonts.ready.then(() => {
+        release();
+        if (!touched) document.getElementById(target)?.scrollIntoView();
+      });
+    }
+
     const hero = document.getElementById("hero");
-    if (!hero) return;
+    if (!hero) return release;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -40,7 +62,10 @@ export function HashCleaner() {
     );
 
     observer.observe(hero);
-    return () => observer.disconnect();
+    return () => {
+      cancel();
+      observer.disconnect();
+    };
   }, []);
 
   return null;

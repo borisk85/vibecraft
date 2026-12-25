@@ -1,6 +1,7 @@
 "use client";
 
-import { motion, type HTMLMotionProps } from "framer-motion";
+import type { HTMLMotionProps } from "framer-motion";
+import * as motion from "framer-motion/m";
 import { heroFadeIn } from "@/lib/animations";
 
 /** Плавное появление при загрузке (как текст в Hero главной) —

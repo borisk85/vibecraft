@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { siteConfig } from "@/lib/metadata";
 import { MotionProvider } from "@/components/shared/MotionProvider";
@@ -9,23 +9,24 @@ import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { Clarity } from "@/components/shared/Clarity";
 
-/* Без weight — next/font берет переменную версию шрифта: один файл на подмножество
-   вместо четырех под каждую жирность. Критический путь короче, шрифт успевает
-   к первой отрисовке, и LCP не уезжает из-за swap.
-   swap обязателен: с optional кириллическое подмножество не успевало и текст
-   рисовался запасным Arial (фикс от 21.07). */
-const inter = Inter({
+/* Свои файлы вместо next/font/google: латиница, русский и казахский в одном файле
+   на шрифт, жирность 400-700, 2 файла и 71 КБ вместо 5 и 132 КБ. Google отдает
+   знак ₸ в отдельном подмножестве на 82 КБ, у нас он внутри Inter.
+   Знака нет в файле — рисуется системным шрифтом. Состав и сборка: app/fonts/README.md.
+   swap обязателен: с optional кириллица не успевала и текст рисовался
+   запасным Arial (фикс от 21.07). */
+const inter = localFont({
+  src: "./fonts/inter.woff2",
   variable: "--font-inter",
-  subsets: ["latin", "cyrillic"],
+  weight: "400 700",
   display: "swap",
-  preload: true,
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono.woff2",
   variable: "--font-jetbrains-mono",
-  subsets: ["latin", "cyrillic"],
+  weight: "400 700",
   display: "swap",
-  preload: true,
 });
 
 export const metadata: Metadata = {
