@@ -8,7 +8,6 @@ import { Footer } from "@/components/shared/Footer";
 import { JsonLd } from "@/components/shared/JsonLd";
 import { SectionHeading } from "@/components/shared/SectionHeading";
 import { MotionSection } from "@/components/shared/MotionSection";
-import { MotionFadeIn } from "@/components/shared/MotionFadeIn";
 import { FaqAccordion } from "@/components/shared/FaqAccordion";
 import {
   servicePages,
@@ -119,7 +118,9 @@ export default async function ServicePage({
             className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[360px] w-[560px] -translate-x-1/2 rounded-full bg-gradient-accent opacity-15 blur-[120px]"
           />
           <Container>
-            <MotionFadeIn className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
+            {/* Первый экран без анимации появления: после клика по меню текст был скрыт
+                еще 0,5 с, на слабом процессоре 1,5 с. */}
+            <div className="mx-auto flex max-w-3xl flex-col items-center gap-6 text-center">
               <nav className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.15em] text-muted">
                 <Link href="/" className="transition-colors hover:text-foreground">
                   Главная
@@ -147,12 +148,12 @@ export default async function ServicePage({
                   <span className="text-sm text-subtle">{meta.duration}</span>
                 </div>
               ) : null}
-            </MotionFadeIn>
+            </div>
           </Container>
         </section>
 
         {/* Иллюстрация услуги — брендовая SVG-схема, показывает суть наглядно */}
-        <MotionSection className="pb-4 md:pb-6">
+        <section className="pb-4 md:pb-6">
           <Container>
             <div className="mx-auto max-w-4xl overflow-hidden rounded-2xl border border-border bg-card">
               {/* SVG-иллюстрация из /public/uslugi: вектор, оптимизация next/image не нужна */}
@@ -168,7 +169,7 @@ export default async function ServicePage({
               />
             </div>
           </Container>
-        </MotionSection>
+        </section>
 
         {/* GEO-ответ + что входит + для кого + почему — карточки как на лендинге */}
         <MotionSection className="py-16 md:py-20">
