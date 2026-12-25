@@ -6,6 +6,8 @@ export const siteConfig = {
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://vibecraft.kz",
   author: "Vibecraft",
   locale: "ru_KZ",
+  /** Дата последней правки главной, услуг и цен. Идет в sitemap. */
+  pagesUpdated: "2026-12-26",
   keywords: [
     "ИИ-разработка",
     "ИИ-разработка Казахстан",
@@ -15,7 +17,8 @@ export const siteConfig = {
     "Next.js разработка",
     "автоматизация бизнеса",
     "Make.com сценарии",
-    "чат-бот с ChatGPT",
+    "ИИ-агент для бизнеса",
+    "ИИ-сайт под ключ",
     "Flutter разработка Казахстан",
     "разработка с Claude",
   ],

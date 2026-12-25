@@ -7,6 +7,7 @@ import { Header } from "@/components/shared/Header";
 import { Footer } from "@/components/shared/Footer";
 import { JsonLd } from "@/components/shared/JsonLd";
 import { posts } from "@/lib/blog-posts";
+import { postModified, toIsoDate } from "@/lib/blog-date";
 import { BLOG_IMAGE_SIZES } from "@/lib/blog-images";
 import PostCover from "@/components/blog/PostCover";
 import ShareButtons from "@/components/blog/ShareButtons";
@@ -34,7 +35,8 @@ export async function generateMetadata({
       description: post.excerpt,
       url: `https://vibecraft.kz/blog/${post.slug}`,
       type: "article",
-      publishedTime: post.date,
+      publishedTime: toIsoDate(post.date),
+      modifiedTime: postModified(post),
     },
     twitter: {
       card: "summary_large_image",
@@ -190,8 +192,8 @@ export default async function PostPage({
     url: postUrl,
     mainEntityOfPage: postUrl,
     image: `${postUrl}/opengraph-image`,
-    datePublished: post.date,
-    dateModified: post.date,
+    datePublished: toIsoDate(post.date),
+    dateModified: postModified(post),
     inLanguage: "ru",
     about: "Разработка Telegram-ботов, MVP и автоматизаций в Казахстане",
     articleSection: post.category,
@@ -211,6 +213,16 @@ export default async function PostPage({
     },
   };
 
+  const breadcrumbSchema = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Главная", item: "https://vibecraft.kz" },
+      { "@type": "ListItem", position: 2, name: "Блог", item: "https://vibecraft.kz/blog" },
+      { "@type": "ListItem", position: 3, name: post.title, item: postUrl },
+    ],
+  };
+
   const faq = extractFaq(cleanContent);
   const faqSchema =
     faq.length > 0
@@ -228,6 +240,7 @@ export default async function PostPage({
   return (
     <>
       <JsonLd data={articleSchema} />
+      <JsonLd data={breadcrumbSchema} />
       {faqSchema ? <JsonLd data={faqSchema} /> : null}
       <Header />
       <main className="flex-1 pt-24 md:pt-32 pb-10">

@@ -247,7 +247,7 @@ error:         #EF4444
 - Перед использованием любой внешней библиотеки — fetch актуальную документацию через `context7`.
 
 ## Source of truth
-- Цены и услуги: `components/sections/Services.tsx` и `components/sections/Pricing.tsx`. Если CLAUDE.md противоречит — компонент прав.
+- Цены и услуги: `components/sections/Services.tsx`, тарифы поддержки в `lib/parse-smeta.ts`. Если CLAUDE.md противоречит — компонент прав.
 - Темы блога и ключи: `docs/seo-blog-plan.md` — единственный файл. Отдельных файлов по SEO/ключам/аудитам не заводить, все правки туда.
 
 ## Кто пишет статьи блога

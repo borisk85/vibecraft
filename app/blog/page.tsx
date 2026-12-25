@@ -5,8 +5,36 @@ import { Header } from "@/components/shared/Header"
 import { Footer } from "@/components/shared/Footer"
 import { posts } from "@/lib/blog-posts"
 import BlogContent from "@/components/blog/BlogContent"
+import { JsonLd } from "@/components/shared/JsonLd"
+import { postModified, toIsoDate } from "@/lib/blog-date"
 
 const visiblePosts = posts.filter((p) => !p.hidden)
+
+const blogSchema = {
+  "@context": "https://schema.org",
+  "@type": "Blog",
+  "@id": "https://vibecraft.kz/blog#blog",
+  url: "https://vibecraft.kz/blog",
+  name: "Блог Vibecraft",
+  inLanguage: "ru",
+  publisher: { "@type": "Organization", name: "Vibecraft", url: "https://vibecraft.kz" },
+  blogPost: visiblePosts.map((p) => ({
+    "@type": "BlogPosting",
+    headline: p.title,
+    url: `https://vibecraft.kz/blog/${p.slug}`,
+    datePublished: toIsoDate(p.date),
+    dateModified: postModified(p),
+  })),
+}
+
+const breadcrumbSchema = {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: [
+    { "@type": "ListItem", position: 1, name: "Главная", item: "https://vibecraft.kz" },
+    { "@type": "ListItem", position: 2, name: "Блог", item: "https://vibecraft.kz/blog" },
+  ],
+}
 
 export const metadata: Metadata = {
   title: "Блог",
@@ -26,6 +54,8 @@ export const metadata: Metadata = {
 export default function BlogIndexPage() {
   return (
     <>
+      <JsonLd data={blogSchema} />
+      <JsonLd data={breadcrumbSchema} />
       <Header />
       <main className="flex-1 py-24 md:py-32">
         <Container>

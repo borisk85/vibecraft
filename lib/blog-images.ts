@@ -6,7 +6,7 @@
  * При добавлении нового скриншота — дописать сюда его ширину и высоту.
  */
 export const BLOG_IMAGE_SIZES: Record<string, [number, number]> = {
-  "/blog/kabinet-nalogoplatelshchika-otchetnost.webp": [1200, 567],
+  "/blog/kabinet-nalogoplatelshchika-otchetnost.webp": [1200, 700],
   "/blog/1cbit-obmen-sostav-uslugi.webp": [1100, 454],
   "/blog/make-gotovye-shablony-svyazok.webp": [1100, 462],
   "/blog/vibecraft-razdely-uslug.webp": [1150, 491],
@@ -24,7 +24,7 @@ export const BLOG_IMAGE_SIZES: Record<string, [number, number]> = {
   "/blog/esf-vhod-ncalayer.webp": [1200, 516],
   "/blog/esf-api-uchetnye-sistemy.webp": [1000, 814],
   "/blog/esf-sposob-avtorizacii.webp": [1200, 356],
-  "/blog/vibecraft-uslugi-ceny.webp": [1074, 412],
+  "/blog/vibecraft-uslugi-ceny.webp": [1084, 417],
   "/blog/vibecraft-kalkulyator-stoimosti.webp": [880, 585],
   "/blog/vibecraft-ii-chat-konsultant.webp": [380, 643],
   "/blog/vibecraft-chat-konsultant-ip.webp": [440, 714],

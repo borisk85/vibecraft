@@ -56,7 +56,7 @@ export function isSupportService(service: string): boolean {
 }
 
 export const SUPPORT_PLANS: { name: string; price: string }[] = [
-  { name: "Разово, по часу", price: "25 000 ₸/час" },
-  { name: "Пакет — 5 часов в месяц", price: "90 000 ₸" },
-  { name: "Пакет — 15 часов в месяц", price: "240 000 ₸" },
+  { name: "Разово, по часу", price: "13 000 ₸/час" },
+  { name: "Пакет — 5 часов в месяц", price: "40 000 ₸" },
+  { name: "Пакет — 15 часов в месяц", price: "110 000 ₸" },
 ];

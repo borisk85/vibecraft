@@ -7,7 +7,7 @@ import { Analytics } from "@/components/shared/Analytics";
 import { ChatWidgetMount } from "@/components/shared/ChatWidgetMount";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import Script from "next/script";
+import { Clarity } from "@/components/shared/Clarity";
 
 /* Без weight — next/font берет переменную версию шрифта: один файл на подмножество
    вместо четырех под каждую жирность. Критический путь короче, шрифт успевает
@@ -110,15 +110,7 @@ export default function RootLayout({
         <Analytics />
         <VercelAnalytics />
         <SpeedInsights />
-        {clarityId && (
-          <Script id="ms-clarity" strategy="lazyOnload">{`
-            (function(c,l,a,r,i,t,y){
-              c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
-              t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
-              y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
-            })(window, document, "clarity", "script", "${clarityId}");
-          `}</Script>
-        )}
+        {clarityId && <Clarity id={clarityId} />}
       </body>
     </html>
   );
