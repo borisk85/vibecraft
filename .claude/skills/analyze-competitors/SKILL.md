@@ -1,6 +1,6 @@
 ---
 name: analyze-competitors
-description: Анализ ТОП-3 конкурентов: UX, слабости, что строить лучше.
+description: Анализ ТОП-3 конкурентов нишевого сайта-инструмента (папка niche-tools) перед /build-site. UX, слабости, что строить лучше.
 ---
 
 # /analyze-competitors
